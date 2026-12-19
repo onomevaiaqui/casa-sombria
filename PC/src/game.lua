@@ -1925,7 +1925,9 @@ local function drawTitle()
     if io and io.open then
         local f=io.open('/loaded_game/settings732.cmd','rb')
         if f then local command=f:read(100)or '';f:close();if os and os.remove then os.remove('/loaded_game/settings732.cmd')end
-            if settingsOpen and not controlsOpen then
+            if settingsOpen and controlsOpen and command=='close-controls' then
+                controlsOpen=false
+            elseif settingsOpen and not controlsOpen then
                 local v=command:match('^volume=(%d+)$');local aim=command:match('^aim=([01])$');local choice=command:match('^choice=([123])$')
                 if v then settingsChoice=1;volume=math.max(0,math.min(100,tonumber(v)));if type(sfx)=='table'and type(sfx.volume)=='function'then pcall(sfx.volume,volume/100)end
                 elseif aim then settingsChoice=2;local enabled=aim=='1';if require('autoaim632').enabled~=enabled then require('autoaim632').toggle()end
@@ -2168,6 +2170,7 @@ function update()
         end
         previousA,previousB,previousY=a,b,held(BTN_F or 12)
         if inventory.visible then
+            require('input_pc731').mode('menu')
             inventory:handle(held(UP or 1),held(DOWN or 3),held(LEFT or 4),held(RIGHT or 2),b,currentRoom,held(inventoryLeftButton),held(inventoryRightButton))
             inventory:draw(bitmapPalette or Palette);return
         end
@@ -2302,6 +2305,9 @@ function update()
     if not interactionWasBusy and not interaction287.busy()then checkPassage(passageDx,passageDy,inputDx,inputDy)end
     local ix,iy=metric.ground(currentRoom,x,y)
     local interaction=interactions.nearby(currentRoom,ix,iy)
+    -- The valve is inside the shower interaction zone. Loot the body first.
+    if interaction and interaction.id=='shower_body712' and inventory.collected.shower_body_token712
+        and inventory:nearby(currentRoom,x,y) then interaction=nil end
     local nearbyDoor=doors.nearby(currentRoom,ix,iy)
     local status = roomNotice ~= "" and roomNotice or rooms[currentRoom].label
     if aiming then
@@ -2504,7 +2510,8 @@ function update()
   if cfg.test then
    titleOpen=false
    -- Review entry points never grant inventory items.
-   if cfg.mode=='market350'then streetMode=true;ensureStreet().enterMarket('service');if cfg.entry=='deposito'then inventory.collected.market_stock_open=true;ensureStreet().review39(7.3,6.35,math.pi)end
+   if cfg.mode=='parking143'then streetMode=true;ensureStreet().enterFront39(-32.8,-76.4,2.1)
+   elseif cfg.mode=='market350'then streetMode=true;ensureStreet().enterMarket('service');if cfg.entry=='deposito'then inventory.collected.market_stock_open=true;ensureStreet().review39(7.3,6.35,math.pi)end
    elseif cfg.mode=='house31'then streetMode=true;ensureStreet().enter31();ensureStreet().review39(1.3,1.6,math.pi/2)
    elseif cfg.mode=='house39'then streetMode=true;ensureStreet().enter39();local starts={bar={-23,-74.8,0},cedros={33.5,-38,0},retornocedros={33,-12,math.pi},saude={36,-65,math.pi/2},gasolina={37,-86,math.pi},oficina={54,-81,math.pi},fachadas={-4,-42,-math.pi/2},avprincipal={0,-76.5,-math.pi/2},portamercado={-8.2,-59.1,-math.pi/2},portafarmacia={-11.5,-85.2,0},mercado={-8.2,-59.1,-math.pi/2},farmacia={-11.5,-81.5,0},casa22={14,-81,-math.pi/2},saidaC={14,-74,0},parque={11.86,-40.7,0},circuito={20,-48,0},gazebo={11.86,-43.3,0},sul={13.4,-52.5,0},avenida={14,-72,0},mata_sul={13,-62.5,0},parque={11.86,-40.7,0},circuito={20,-48,0},gazebo={11.86,-43.3,0},abertura={-4,-55.8,math.pi/2},parque={11.86,-40.7,0},circuito={20,-48,0},gazebo={11.86,-43.3,0},abertura={-4,-55.8,math.pi/2},parque={11.86,-40.7,0},circuito={20,-48,0},gazebo={11.86,-43.3,0},casa31={-27.85,-86.0,0},parque={11.86,-40.7,0},circuito={20,-48,0},gazebo={11.86,-43.3,0},carros={0,-40.2,math.pi/2},abandonado={0,-57,0},parque={11.86,-40.7,0},circuito={20,-48,0},gazebo={11.86,-43.3,0},gazebo={11.86,-43.3,0},parque={11.86,-40.7,0},circuito={20,-48,0},norte={0,-22,0},acacias={2,-43,0},esquina={0,-70,0},saidaB={25,-37,0},sala={2.8,2,0},cozinha={6.35,1.03,math.pi/2},corredor={6.6,4.1,math.pi/2},solteiro={1.25,5.8,0},casal={5.3,6,0},banheiro={3.07,7.05,0}};local pos=starts[cfg.room];if pos then ensureStreet().review39(pos[1],pos[2],pos[3])end
    elseif cfg.mode=='yard39'then streetMode=true;ensureStreet().enter39();ensureStreet().enterFront39()
@@ -2576,5 +2583,56 @@ function update(...)
   previewMarket823=true
   if require('review_config').mode=='trailer873'then titleOpen=false;canContinue=true;streetMode=true;ensureStreet().enterFront39(-23.65,-55.0,math.pi)end
   if require('review_config').mode=='market823'then titleOpen=false;canContinue=true;streetMode=true;ensureStreet().enterMarket('front')end
+ end
+end
+
+-- The PC overlay stops the WebAssembly loop. Commit its choices before
+-- advancing another frame, including when a review starts outside the house.
+if pcMenu735 then
+ local runFrame=update
+ local lastState
+ local function returnToTitle()
+  interaction287.cancel()
+  if traversal361 then traversal361.cancel() end
+  if street then
+   street.reset(-3.05,-4.8,-math.pi/2)
+   require('door_note432').tick(false,true)
+   require('house39_story433').tick(false,true)
+   require('chapter350').reset()
+   street=nil
+  end
+  streetMode,streetCooldown,pendingStreet=false,0,nil
+  transitionCarry,courierCache=nil,nil
+  require('token681').active=false
+  inventory:reset()
+  dialogue:close()
+  codeLock:reset()
+  boot349.reset()
+  menuStart624,menuReveal624=nil,nil
+  titleOpen,titleChoice,settingsOpen,controlsOpen=true,1,false,false
+  titleUp,titleDown,titleConfirm,titleCancel,titleLeft,titleRight=false,false,false,false,false,false
+  menuSignal735,settingsSignal732=nil,nil
+  canContinue=save680.exists()
+ end
+ function update(...)
+  if not titleOpen then
+   local f=io.open('/loaded_game/pause876.cmd','rb')
+   if f then
+    local line=f:read(64) or ''
+    f:close()
+    os.remove('/loaded_game/pause876.cmd')
+    local action,v,aim=line:match('^(%a+)|(%d+)|([01])$')
+    if action=='resume' or action=='title' then
+     volume=math.min(100,tonumber(v))
+     if type(sfx)=='table' and type(sfx.volume)=='function' then pcall(sfx.volume,volume/100) end
+     require('autoaim632').set(aim=='1')
+     if action=='title' then returnToTitle() end
+    end
+   end
+  end
+  runFrame(...)
+  local playing=not (titleOpen or boot349.pending or boot349.error or save680.busy() or life.dead)
+  local signal=(playing and 'play' or 'locked')..'|'..volume..'|'..(require('autoaim632').enabled and '1' or '0')
+  if signal~=lastState then lastState=signal;print('PAUSE876|'..signal) end
  end
 end

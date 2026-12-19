@@ -1,5 +1,5 @@
 local M={enemies={},stats={searches=0,visited=0,budgetDeferrals=0}}
-local searchBudget=0
+local nodesPerEnemy=40
 local factory=require('street_enemy744')
 M.enemies={factory.create(-2.34467,21.53315,2,{clothes=true,fallen=false}),factory.create(12.43976,11.11241,2,{clothes=false,fallen=true})}
 M.enemies[1].encounterId747=1;M.enemies[2].encounterId747=5
@@ -14,7 +14,7 @@ function M.bind(session)
  if M.session~=session then M.session=session;M.lastX=nil;M.lastY=nil else return end
  local save=require('save680')
  for _,id in ipairs({2,3,4})do save.trackEnemy('street747_'..id,nil);save.pending['street747_'..id]=nil end
- for i,e in ipairs(M.enemies)do e.bind(session);local id=e.encounterId747;local name='street747_'..id;save.trackEnemy(name,e);e.layout754=nil;save.applyEnemy(name,e);if id<=3 and e.layout754 and not e.awake and e.hp>0 then e.x,e.y=restoredSpawns755[id][1],restoredSpawns755[id][2]end;e.layout754=nil;e.path=nil;e.navReady=false;e.navTTL=0;e.navStagger=i*.045;e.geometry753=nil end
+ for i,e in ipairs(M.enemies)do e.bind(session);local id=e.encounterId747;local name='street747_'..id;save.trackEnemy(name,e);e.layout754=nil;save.applyEnemy(name,e);if id<=3 and e.layout754 and not e.awake and e.hp>0 then e.x,e.y=restoredSpawns755[id][1],restoredSpawns755[id][2]end;e.layout754=nil;e.path=nil;e.search=nil;e.navReady=false;e.navTTL=0;e.navStagger=i*.045;e.geometry753=nil end
 end
 function M.blocks(x,y)for _,e in ipairs(M.enemies)do if e.blocks(x,y)then return true end end;return false end
 function M.target(x,y,other)
@@ -30,15 +30,23 @@ end
 local function route(e,tx,ty,walk)
  local clear=true;local count=math.max(1,math.ceil(math.sqrt((tx-e.x)^2+(ty-e.y)^2)/.2))
  for i=1,count do if not walk(e.x+(tx-e.x)*i/count,e.y+(ty-e.y)*i/count)then clear=false;break end end
- if clear then e.path=nil;return tx,ty end
- if not e.navReady or (e.navTTL or 0)<=0 or (tx-(e.navX or tx))^2+(ty-(e.navY or ty))^2>1 then
-  if searchBudget<=0 then M.stats.budgetDeferrals=M.stats.budgetDeferrals+1;if e.path and e.path[1]then return e.path[1][1],e.path[1][2]end;return e.x,e.y end
-  searchBudget=searchBudget-1;M.stats.searches=M.stats.searches+1
-  e.navReady=true;e.navTTL=.8+(e.navStagger or 0);e.navX,e.navY=tx,ty;e.path=nil
+ if clear then e.path=nil;e.search=nil;e.navReady=false;return tx,ty end
+ -- Retain the frontier between frames. Never serialize it or share it across sessions.
+ local job=e.search
+ if job and (job.boards~=M.session.c39_boards675_open or (job.x-e.x)^2+(job.y-e.y)^2>.25) then
+  job=nil;e.search=nil;e.navReady=false
+ end
+ local shifted=(tx-(e.navX or tx))^2+(ty-(e.navY or ty))^2>1
+ if job or not e.navReady or (e.navTTL or 0)<=0 or (shifted and (e.navTTL or 0)<.55) then
+  if not job then
+   M.stats.searches=M.stats.searches+1
+   job={cells={},edges={},x=e.x,y=e.y,boards=M.session.c39_boards675_open}
+   e.search=job;e.navX,e.navY=tx,ty
+  end
   local function index(x,y)return y*61+x+1 end
   local function grid(x,y)return math.max(0,math.min(60,math.floor((x+8)*2+.5))),math.max(0,math.min(106,math.floor((y+27)*2+.5)))end
   -- A collision result is constant during one search; avoid querying it for every edge.
-  local groundWalk=walk;local cellCache={};local edgeCache754={}
+  local groundWalk=walk;local cellCache=job.cells;local edgeCache754=job.edges
   local function edge754(x,y,nx,ny)
    local key=((y+ny)*121+x+nx+1)*2+((nx-x)*(ny-y)>0 and 1 or 0);local clear=edgeCache754[key]
    if clear==nil then clear=true;for t=.25,.75,.25 do if not groundWalk((x+(nx-x)*t)*.5-8,(y+(ny-y)*t)*.5-27)then clear=false;break end end;edgeCache754[key]=clear end
@@ -49,18 +57,65 @@ local function route(e,tx,ty,walk)
    if cached==nil then cached=not not groundWalk(wx,wy);cellCache[key]=cached end
    return cached
   end
-  local sx,sy=grid(e.x,e.y);local gx,gy=grid(tx,ty);if not walk(gx*.5-8,gy*.5-27)then
-   local best=1e9;for ax=math.max(0,gx-2),math.min(60,gx+2)do for ay=math.max(0,gy-2),math.min(106,gy+2)do local d=(ax*.5-8-tx)^2+(ay*.5-27-ty)^2;if d<best and walk(ax*.5-8,ay*.5-27)then best=d;gx,gy=ax,ay end end end
+  -- Unit-cost diagonal moves use Chebyshev distance. Integer priorities
+  -- allow buckets instead of sorting the entire frontier at each step.
+  local function push(x,y,cost,from)
+   local key=index(x,y)
+   local priority=cost+math.max(math.abs(job.gx-x),math.abs(job.gy-y))
+   local bucket=job.queue[priority] or {}
+   job.queue[priority]=bucket
+   bucket[#bucket+1]={x,y,cost}
+   job.parent[key]=from
+   job.cost[key]=cost
+   job.pending=job.pending+1
+   job.next=math.min(job.next,priority)
   end
-  local start,goal=index(sx,sy),index(gx,gy);local queue={{sx,sy}};local parent={[start]=0};local head=1;local found
-  while head<=#queue do
-   local q=queue[head];head=head+1;M.stats.visited=M.stats.visited+1;local x,y=q[1],q[2];local at=index(x,y)
+  if not job.queue then
+   local sx,sy=grid(e.x,e.y)
+   local gx,gy=grid(tx,ty)
+   if not walk(gx*.5-8,gy*.5-27) then
+    local best=math.huge
+    local cx,cy=gx,gy
+    for ax=math.max(0,cx-2),math.min(60,cx+2) do
+     for ay=math.max(0,cy-2),math.min(106,cy+2) do
+      local d=(ax*.5-8-tx)^2+(ay*.5-27-ty)^2
+      if d<best and walk(ax*.5-8,ay*.5-27) then best,gx,gy=d,ax,ay end
+     end
+    end
+   end
+   job.start,job.goal=index(sx,sy),index(gx,gy)
+   job.gx,job.gy=gx,gy
+   job.queue,job.parent,job.cost={},{},{}
+   job.next,job.pending=math.huge,0
+   push(sx,sy,0,0)
+  end
+  local start,goal,parent,found=job.start,job.goal,job.parent,nil
+  for step=1,nodesPerEnemy do
+   if job.pending==0 then break end
+   while not job.queue[job.next] or #job.queue[job.next]==0 do job.next=job.next+1 end
+   local q=table.remove(job.queue[job.next])
+   job.pending=job.pending-1
+   M.stats.visited=M.stats.visited+1
+   local x,y,cost=q[1],q[2],q[3]
+   local at=index(x,y)
    if at==goal then found=at;break end
-   for ox=-1,1 do for oy=-1,1 do if ox~=0 or oy~=0 then
-    local nx,ny=x+ox,y+oy;local key=index(nx,ny)
-    if nx>=0 and nx<=60 and ny>=0 and ny<=106 and not parent[key] and walk(nx*.5-8,ny*.5-27) and edge754(x,y,nx,ny) and (ox==0 or oy==0 or(walk(nx*.5-8,y*.5-27)and walk(x*.5-8,ny*.5-27)))then parent[key]=at;queue[#queue+1]={nx,ny}end
-   end end end
+   if cost==job.cost[at] then
+    for ox=-1,1 do for oy=-1,1 do
+     local nx,ny=x+ox,y+oy
+     if nx>=0 and nx<=60 and ny>=0 and ny<=106
+      and cost+1<(job.cost[index(nx,ny)] or math.huge)
+      and walk(nx*.5-8,ny*.5-27) and edge754(x,y,nx,ny)
+      and (ox==0 or oy==0 or (walk(nx*.5-8,y*.5-27) and walk(x*.5-8,ny*.5-27))) then
+      push(nx,ny,cost+1,at)
+     end
+    end end
+   end
   end
+  if not found and job.pending>0 then
+   M.stats.budgetDeferrals=M.stats.budgetDeferrals+1
+   return e.x,e.y
+  end
+  e.search=nil;e.path=nil;e.navReady=true;e.navTTL=.8+(e.navStagger or 0)
   if found then local rev={};while found~=start and parent[found]do local n=found-1;rev[#rev+1]={(n%61)*.5-8,math.floor(n/61)*.5-27};found=parent[found]end;e.path={};for i=#rev,1,-1 do e.path[#e.path+1]=rev[i]end end
  end
  if e.path then while #e.path>0 and(e.path[1][1]-e.x)^2+(e.path[1][2]-e.y)^2<.18^2 do table.remove(e.path,1)end;if e.path[1]then return e.path[1][1],e.path[1][2]end end
@@ -74,7 +129,6 @@ end
 function M.zone(i,x,y)return zones[i]and inPolygon(x,y,zones[i])or false end
 function M.tick(dt,x,y,paused,walk)
  if paused then return end
- searchBudget=1
  local barriers=require('road_barriers753')
  for _,e in ipairs(M.enemies)do if not e.geometry753 then
   if barriers.blocked(e.x,e.y)then

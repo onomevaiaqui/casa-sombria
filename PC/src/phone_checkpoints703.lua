@@ -23,7 +23,7 @@ function C.decode(code)
  local inv=d.inventory;local p=inv.collected;p.shower_body_token712=true
  if stage>=1 then inv.files[#inv.files+1]='family_photo';p.collar=true;p.family_photo=true;p.shed_code39_known=true;inv.clueRevealed=true;inv.collarBoxOpen=true end
  if stage>=2 then
-  inv.bag[#inv.bag+1]='back_key39';inv.files[#inv.files+1]='mother_note39';p.back_key39=true;p.field641_defeated=true;p.field661_awakened=true;p.field641_key_dropped=true;p.field641_key_x=12;p.field641_key_y=32;p.house39_door_note_seen=true;p.house39_door_note_read=true
+  if stage==2 then inv.bag[#inv.bag+1]='back_key39' end;inv.files[#inv.files+1]='mother_note39';p.back_key39=true;p.field641_defeated=true;p.field661_awakened=true;p.field641_key_dropped=true;p.field641_key_x=12;p.field641_key_y=32;p.house39_door_note_seen=true;p.house39_door_note_read=true
   d.enemies.field_enemy641={hp=0,state='dead',x=12,y=32,time=999,dropped=true}
  end
  if stage>=3 then inv.bag[#inv.bag+1]='crowbar';inv.equipped='crowbar';p.crowbar=true;p.house39_shed_open=true;p.house39_rear_open=true end

@@ -213,7 +213,9 @@ function M.action(x,y)
   return 'A janela parece ser a única saída para os fundos.'
  end
  if M.current=='c39quintal'then
- if(x-6.94)^2+(y-6.65)^2<1 then require('sound626').emit('macaneta');return 'Esta porta abre por dentro. Preciso procurar outra entrada.'end
+ if(x-6.94)^2+(y-6.65)^2<1 then
+  if progress675.house39_front_open then return {enterHouse409='front'} end
+  require('sound626').emit('macaneta');return 'Esta porta abre por dentro. Preciso procurar outra entrada.'end
  if(x-6.94)^2+(y-16.05)^2<1 then return {enterHouse409='rear'}end
  if(x+4.925)^2+(y-16.3)^2<1 then return {shedDoor433=true}end
  if y<2.5 and x>4.5 and x<6.1 then M.exitStreet416=true;return 'exit_facility'end
@@ -223,7 +225,9 @@ function M.action(x,y)
   end
  return 'Trilha pelos fundos. J: examinar portas e acessos.'
  elseif M.current=='c39casinha'then if(x-2.2)^2+(y-.35)^2<1 then return {shedExit442=true}end;return 'Um deposito de madeira.'end
- if M.current=='c39teste'then if(x-4.94)^2+(y-1.86)^2<.9^2 then M.exitNorth403=false;return 'exit_facility'elseif(x-4.44)^2+(y-9.66)^2<.9^2 then M.exitNorth403=true;return 'exit_facility'end;return 'Portas internas abertas.'end
+ if M.current=='c39teste'then if(x-4.94)^2+(y-1.86)^2<.9^2 then
+  progress675.house39_front_open=true
+  M.exitNorth403=false;return 'exit_facility'elseif(x-4.44)^2+(y-9.66)^2<.9^2 then M.exitNorth403=true;return 'exit_facility'end;return 'Portas internas abertas.'end
  local r=D.rooms[M.current]
  for _,p in ipairs(r.portals)do
   local px=p.side=='west'and 0 or p.side=='east'and r.size[1]or p.at

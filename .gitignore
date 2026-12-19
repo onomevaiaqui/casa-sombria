@@ -1,0 +1,12 @@
+/work/
+/PC/RuaOriginal/build/
+/PC/RuaOriginal/assets/
+/PC/RuaOriginal/*.png
+/PC/RuaOriginal/*.blend*
+/PC/RuaOriginal/*.depth
+/PC/RuaOriginal/cidade.txt
+/PC/RuaOriginal/depth.lua
+/PC/RuaOriginal/motion37.lua
+/PC/RuaOriginal/stairs41.lua
+/PC/RuaOriginal/Jogar.html
+/PC/**/__pycache__/

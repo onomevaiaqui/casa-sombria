@@ -674,7 +674,21 @@ function Y.walkable(x,y)
   if x< -37.0 or y> -51.65 then return false end
   if x> -19.85 and x< -8.65 and y> -65.35 then return false end
   if x> -16.55 and x< -8.65 and y> -71.95 and y< -64.9 then return false end
-  for _,b in ipairs(parkingObjects805)do if x>b[1]and x<b[3]and y>b[2]and y<b[4]then return false end end
+  -- Camera 143: the utility pole is round. Do not inherit the avenue's
+  -- oversized square blocker in the empty bays on either side.
+  if x< -31 and y< -72 then
+   if x< -36.45 then return false end
+   return (x+33)^2+(y+74)^2>=.38^2
+  end
+  for _,b in ipairs(parkingObjects805)do
+   -- Round the bumper corners, keeping the straight sides solid.
+   local r=b[3]-b[1]>4 and .44 or 0
+   if x>b[1] and x<b[3] and y>b[2] and y<b[4] then
+    local dx=math.max(0,b[1]+r-x,x-b[3]+r)
+    local dy=math.max(0,b[2]+r-y,y-b[4]+r)
+    if dx*dx+dy*dy<=r*r then return false end
+   end
+  end
   if y< -73.1 and x< -8 and not(x> -30.5 and x< -25.5)then return oldWalk805(x,y)end
   return true
  end

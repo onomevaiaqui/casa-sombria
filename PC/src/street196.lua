@@ -341,7 +341,7 @@ function M.update(paused,elapsed)
     if type(result)=='table'and result.vault772 then M.startVault772()
  elseif type(result)=='table'and result.enterHouse409 then
  if result.enterHouse409=='rear'and clueInventory and doorNote432.begin(clueInventory)then require('sound626').emit('macaneta');noticeTime=0
- elseif clueInventory and(clueInventory.collected.house39_rear_open or clueInventory:has('back_key39'))then clueInventory.collected.house39_rear_open=true;require('sound626').emit('porta_abrir');M.enterFacility('casa39p','c39teste',result.enterHouse409=='rear'and{4.44,9.3,0}or{4.94,2.16,math.pi})else require('sound626').emit('macaneta');notice='EstÃƒÂ¡ trancada. Preciso encontrar a chave.';noticeTime=3 end
+ elseif result.enterHouse409=='front' or (clueInventory and clueInventory:unlockHouse39()) then require('sound626').emit('porta_abrir');M.enterFacility('casa39p','c39teste',result.enterHouse409=='rear'and{4.44,9.3,0}or{4.94,2.16,math.pi})else require('sound626').emit('macaneta');notice='EstÃƒÂ¡ trancada. Preciso encontrar a chave.';noticeTime=3 end
  elseif type(result)=='table'and result.shedDoor433 then if clueInventory.collected.house39_shed_open then startShed442(false)else story433.action('c39quintal',x,y)end
  elseif type(result)=='table'and result.shedExit442 then startShed442(true)
  elseif type(result)=='table'and result.facilityRoom then require('sound626').emit('porta_abrir');M.enterFacility(insideFacility,result.facilityRoom,result.spawn)elseif result=='exit_facility'then M.leaveFacility()elseif result=='exit_trailer873'then M.leaveTrailer873()elseif result=='exit_market_glass'then M.leaveMarket('glass')elseif result=='exit_market_service'then require('sound626').emit('porta_abrir');M.leaveMarket('service')elseif result=='exit_market_front'then require('sound626').emit('porta_abrir');M.leaveMarket('front')elseif result=='exit31'then require('sound626').emit('porta_abrir');M.leave31()elseif result=='exit'then require('sound626').emit('porta_abrir');M.leave39()elseif result=='front'then M.enterFront39()elseif result then notice=result;noticeTime=result:find('madeira esta podre',1,true)and 4 or 2 end
@@ -365,7 +365,8 @@ function M.update(paused,elapsed)
    if clueInventory.collected.collar then notice='O pequeno cachorro continua imovel.';noticeTime=3
    else dogPhase,dogChoice=1,1;noticeTime=0;dogPreviousLeft,dogPreviousRight=false,false end
   elseif (x-17.0)^2+(y-5.2)^2<1.15^2 and clueInventory then
-   if clueInventory.collected.house39_rear_open or clueInventory:has('back_key39')then clueInventory.collected.house39_rear_open=true;require('sound626').emit('porta_abrir');M.enter39();notice='Usei a chave e abri a porta dos fundos.'
+   local alreadyOpen=clueInventory.collected.house39_rear_open
+   if M.enter39() then require('sound626').emit('porta_abrir');notice=alreadyOpen and '' or 'Usei a chave e abri a porta dos fundos.'
    else notice='EstÃƒÂ¡ trancada. Preciso encontrar a chave.'end
    noticeTime=3
   elseif (x-17.0)^2+(y-5.2)^2<1.15^2 then notice='A porta esta fechada.';noticeTime=3
@@ -531,8 +532,7 @@ M.carOcclusion=carTriangleVisible;M.prepareCarMask=prepareCarMask
 M.selectCamera=selectCamera;M.clearance=clearance;M.walkable=walkable
 function M.enter39()
  insideFacility=nil
- if not clueInventory or(not clueInventory.collected.house39_rear_open and not clueInventory:has('back_key39'))then notice='EstÃƒÂ¡ trancada. Preciso encontrar a chave.';noticeTime=3;return false end
- clueInventory.collected.house39_rear_open=true
+ if not clueInventory or not clueInventory:unlockHouse39() then notice='EstÃƒÂ¡ trancada. Preciso encontrar a chave.';noticeTime=3;return false end
  insideMarket=false;
  if front39 then yard39.release();front39=false end;strikeTime=nil
  M.enterFacility('casa39p','c39teste',{4.44,9.3,math.pi});return true
@@ -621,7 +621,7 @@ end
 function M.leaveFacility()
  local f=insideFacility;local north403=house39.exitNorth403;local streetExit416=house39.exitStreet416;house39.release();inside39=false;insideFacility=nil
  medicine=require('medicine244');house39=require('house39')
- if f=='casa41p'then M.enterFront39(x+8.1,y-12.8,angle);return elseif f=='casa39p'then require('sound626').emit('porta_abrir');M.enterFacility('casa39yard','c39quintal',north403 and{6.94,16.05,math.pi}or{6.94,6.65,math.pi});return elseif f=='casa39yard'then if streetExit416 then cameras=outsideCameras;palette=outsidePalette;M.reset(4.15,6.55,-math.pi/2)else M.enterFront39(y+2.41,11.95-x,(angle-math.pi/2)%(2*math.pi))end;return elseif f=='campo'then cameras=outsideCameras;palette=outsidePalette;M.reset(-5.8,14.5,math.pi/2);shot=selectCamera(x,y,nil)elseif f=='bar'then M.enterFront39(-23,-74.8,0)elseif f=='ubs'then M.enterFront39(46,-64.9,0)else M.enterFront39(39,-95.3,0)end
+ if f=='casa41p'then M.enterFront39(x+8.1,y-12.8,angle);return elseif f=='casa39p'then require('sound626').emit('porta_abrir');M.enterFacility('casa39yard','c39quintal',north403 and{6.94,16.05,math.pi}or{6.94,6.65,math.pi/2});return elseif f=='casa39yard'then if streetExit416 then cameras=outsideCameras;palette=outsidePalette;M.reset(4.15,6.55,-math.pi/2)else M.enterFront39(y+2.41,11.95-x,(angle-math.pi/2)%(2*math.pi))end;return elseif f=='campo'then cameras=outsideCameras;palette=outsidePalette;M.reset(-5.8,14.5,math.pi/2);shot=selectCamera(x,y,nil)elseif f=='bar'then M.enterFront39(-23,-74.8,0)elseif f=='ubs'then M.enterFront39(46,-64.9,0)else M.enterFront39(39,-95.3,0)end
 end
 
 function M.combatState397()return strikeKind397,strikeTime end

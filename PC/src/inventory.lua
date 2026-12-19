@@ -62,12 +62,30 @@ function Inventory.new(sprites)
         self.reader = nil
     end
 
+    -- Collected records world progress even after the physical key is spent.
+    function state:unlockHouse39()
+        if not self.collected.house39_rear_open and not self:has('back_key39') then return false end
+        self.collected.house39_rear_open=true
+        self.collected.back_key39=true
+        for i=#self.bag,1,-1 do
+            if self.bag[i]=='back_key39' then
+                table.remove(self.bag,i)
+                if i<self.selected then self.selected=self.selected-1 end
+            end
+        end
+        self.selected=math.max(1,math.min(self.selected,#self.bag))
+        if self.combineSource=='back_key39' then self.combineSource=nil;self.mode='grid' end
+        if self.equipped=='back_key39' then self.equipped=nil end
+        return true
+    end
+
     function state:sanitize()
         local retired={shed_key=true,car_key=true,door_key=true,market_key=true,house12_key=true,letter=true,note=true,gazebo_order=true,market_ledger=true}
         self.bag=type(self.bag)=='table'and self.bag or{}
         self.files=type(self.files)=='table'and self.files or{}
         self.collected=type(self.collected)=='table'and self.collected or{}
         for i=#self.bag,1,-1 do if not items[self.bag[i]]then table.remove(self.bag,i)end end
+        if self.collected.house39_rear_open and self:has('back_key39') then self:unlockHouse39() end
         local seen={}
         for i=#self.files,1,-1 do local id=self.files[i];if not documents[id]or seen[id]then table.remove(self.files,i)else seen[id]=true end end
         for id in pairs(retired)do self.collected[id]=nil end
@@ -95,7 +113,19 @@ function Inventory.new(sprites)
     function state:icon(id,x,y)
         if id=='pistol_ammo856'then ui.rectfill(x+2,y+12,x+30,y+29,243);ui.rectfill(x+4,y+14,x+28,y+27,240);for i=0,3 do ui.rectfill(x+6+i*5,y+8,x+8+i*5,y+22,241)end;return end
         if id=='phone_token'then require('token681').icon(ui,x,y);return end
-        if id=='remedy_r05'or id=='remedy_r02' then require('remedy_icons672').draw(ui,id,x,y);return end
+        if id=='remedy_r05' or id=='remedy_r02' then
+            -- Draw solid areas. The PC renderer can skip zero-size rectangles.
+            local function fill(a,b,c,d,k) ui.rectfill(x+a,y+b,x+c,y+d,k) end
+            fill(10,2,24,7,241)
+            fill(12,7,22,11,243)
+            fill(6,10,28,32,241)
+            fill(8,12,26,30,245)
+            fill(8,16,26,27,241)
+            fill(15,17,19,26,249)
+            fill(12,20,22,23,249)
+            ui.print(id=='remedy_r05' and 'R05' or 'R02',x+35,y+16,241)
+            return
+        end
         if id=="collar"then ui.spr(self.sprites.item_collar215 or self.sprites.item_collar,x,y);return end
         if id=="back_key39"then ui.spr(self.sprites.item_back_key214,x,y);return end
         if id=="crowbar"then require("crowbar160").icon(ui,x,y);return end
@@ -204,6 +234,7 @@ function Inventory.new(sprites)
                         if item=="battery" then table.remove(self.bag,i);break end
                     end
                     self.remoteReady = true
+                    for i,item in ipairs(self.bag) do if item=='remote' then self.selected=i;break end end
                     self.message = "Coloquei a pilha no controle."
                 else
                     self.message = id and "Estes itens nao combinam." or "Escolha um item ocupado."
@@ -216,12 +247,15 @@ function Inventory.new(sprites)
     end
 
     function state:nearby(room,x,y)
+        local best,distance
         for _,pickup in ipairs(pickups) do
             if pickup.room==room and not self.collected[pickup.id]
                 and math.abs(x-pickup.x)<=16 and math.abs(y-pickup.y)<=13 then
-                return pickup
+                local d=(x-pickup.x)^2+(y-pickup.y)^2
+                if not distance or d<distance then best,distance=pickup,d end
             end
         end
+        return best
     end
 
     function state:pickupName(p)return p.document and documents[p.id].title or items[p.id].name end
@@ -236,6 +270,8 @@ function Inventory.new(sprites)
         end
         if #self.bag>=6 then return "INVENTARIO CHEIO" end
         self.bag[#self.bag+1]=pickup.id
+        self.selected=#self.bag
+        self.tab,self.focus=1,'items'
         self.collected[pickup.id]=true
         return "ITEM COLETADO"
     end
