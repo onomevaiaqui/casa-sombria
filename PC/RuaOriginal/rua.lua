@@ -39,7 +39,7 @@ function Y.actorHeight(x,y)
 end
 function Y.deck(x,y)
  local a,d=x+44,y+80
- if a<=-3.04 and a>=-11.5 and d>=2.5 and d<36.30 then
+ if a<=-3.04 and a>=-13.1 and d>=2.5 and d<36.30 then
   return .92*math.min(6,math.ceil((36.30-d)/.36))/6
  end
  return 0
@@ -56,6 +56,47 @@ local function framed(i,x,y)
  end
  return true
 end
+-- Coordinates in the Blender scene, translated from street space.
+local storage47={
+ {-7,18.73,1.51,.34},{-7,11.23,1.51,.34},{-8.74,17.0,.34,1.51},
+ {-11.36,12.75,.34,1.51},{-7.47,12.72,.7,.47},{-11.35,17.43,.7,.47},
+ {-6.54,17.83,.31,.31},{-6.60,17.14,.31,.31},{-7.22,17.59,.31,.31},
+ {-9.57,12.63,.31,.31},{-9.63,11.94,.31,.31},{-10.25,12.39,.31,.31},
+ {-7,28.42,1.51,.34},{-10.25,28.42,1.51,.34},{-7,21.58,1.51,.34},
+ {-12.19,21.58,1.51,.34},{-8.56,27.26,.7,.47},{-11.32,27.26,.7,.47},
+ {-6.16,27.72,.31,.31},{-6.22,27.03,.31,.31},{-6.84,27.48,.31,.31}
+}
+function Y.flags47()return Y.marketInventory.collected end
+local function interior47(a,d)
+ if a< -13 or a> -5.23 or d<10.81 or d>29.15 then return false end
+ if math.abs(d-20)<.83 then
+  return false
+ end
+ if math.abs(d-20)<1.52 and math.abs(a+9.9)<.83 then return false end
+ if a> -6.15 then
+  if d>20 or math.abs(d-15)>1.22 then return false end
+ end
+ for _,r in ipairs(storage47)do
+  local dx=math.max(0,math.abs(a-r[1])-r[3])
+  local dy=math.max(0,math.abs(d-r[2])-r[4])
+  if dx*dx+dy*dy<.29^2 then return false end
+ end
+ return true
+end
+local function storeCamera(a,d,old,x,y)
+ local f=Y.flags47()
+ local opened=f.vent48 and 1 or 0
+ if d<20 then
+  if d>17.8 and a< -9 and framed(22+opened,x,y)then return 222+opened end
+  local main=opened==1 and 14 or 9
+  if a>(old==217+opened and -9.0 or -9.32) and framed(main,x,y)then return 200+main end
+  return 217+opened
+ end
+ local main=f.motor48 and 24 or 15+opened
+ if a>(old==219+opened and -10.4 or -10.85) and framed(main,x,y)then return 200+main end
+ return 219+opened
+end
+
 local function road(x,y)return x< -37 and x>= -56 and y>= -86.4 and y<= -31 end
 local function preferred(d)
  if d>37.42 then return 5 end
@@ -70,7 +111,7 @@ function Y.selectCamera(x,y,old)
  local ax,dy=x+44,y+80
  if dy>(old==213 and 43.65 or 44.45) and road(x,y) and framed(13,x,y) then return 213 end
  if ax<(old==211 and .9 or .25) and dy<(old==211 and .3 or -.75) and dy>=-6.2 and ax>=-3.65 and framed(11,x,y) then return 211 end
- if ax< -4.9 and dy>12 and dy<18 then return 209 end
+ if ax< -4.9 and dy>10 and dy<30 then return storeCamera(ax,dy,old,x,y) end
  if ax<(old==210 and 1.6 or .85) and dy>11.5 and dy<18.35 and framed(10,x,y)then return 210 end
  -- One continuous open approach to the pole. Keep the lot wide.
  if ax>=5 and ax<15.4 and dy>=1.3 and dy<9.6 then
@@ -124,12 +165,15 @@ function Y.inFrame(i,x,y)
  return framed(i-200,x,y)
 end
 function Y.crouch(x,y)
+ if math.abs(x+53.9)<.6 and math.abs(y+60)<1.52 then return 1 end
  if math.abs(y+65)>1.85 then return 0 end
  local t=math.max(0,math.min(1,(1.51-math.abs(x+49))/.50))
  return t*t*(3-2*t)
 end
 function Y.zone(x,y)
- if Y.deck(x,y)>0 and x>=-48.9 then return 'DOCAS - DEPOSITO 03' end
+ if math.abs(x+53.9)<.6 and math.abs(y+60)<1.52 then return 'DUTO DE VENTILACAO' end
+ if x< -48.9 and y>=-60 and y< -50 then return 'DEPOSITO 05' end
+ if Y.deck(x,y)>0 and x>=-48.9 then return math.abs(y+55)<2.5 and 'DOCAS - DEPOSITO 05' or math.abs(y+65)<2.5 and 'DOCAS - DEPOSITO 03' or 'DOCAS - MERCADO KENNEDY' end
  if road(x,y) and x< -48.9 then return 'DEPOSITO 03' end
  if not road(x,y)then return prev.zone(x,y)end
  if y< -77 then return 'AVENIDA PRINCIPAL' end
@@ -148,6 +192,7 @@ function Y.walkable(x,y)
  if x>= -37 and x< -35 and y> -86.18 and y< -71.15 then return true end
  -- Round the two masonry ends, leaving the sidewalk clear along its length.
  local a,d=x+44,y+80
+ if a< -5.23 and d>10 and d<30 then return interior47(a,d) end
  if d>=8.85 and d<29.65 and math.abs(a-7)<.53 then
   local dx=math.max(0,math.abs(a-7)-.21)
   local dy=math.max(0,math.min(d-wallEnd,postStart-d))
@@ -179,6 +224,6 @@ function Y.walkable(x,y)
  if d>=38.55 then return a<2.2 and a>(d>41.1 and d<44.75 and -1.45 or -2.2) end
 
  if a>6.47 or (d>29.65 and a>5.64) then return false end
-
+ 
  return true
 end

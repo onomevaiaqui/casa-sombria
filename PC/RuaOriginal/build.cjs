@@ -6,7 +6,7 @@ const read = (n) => fs.readFileSync(n, 'utf8');
 const src = (n) => read(path.join(dir, n));
 const put = (n, data) => fs.writeFileSync('build/' + n, data);
 if (!read("depth.lua").trim().endsWith("}") || read("depth.lua").length<326410) throw Error("Render incompleto");
-const inputs = ['Esquina','Rua','Doca','Grade','Portao','Passagem','Lateral','Curva','Deposito','Portas','Impacto','Escada','Beco','Novo133','Novo143','Novo141','Novo117','Novo80'].map((n) =>
+const inputs = ['Esquina','Rua','Doca','Grade','Portao','Passagem','Lateral','Curva','Deposito','Portas','Impacto','Escada','Beco',...Array.from({length:13},(_,i)=>'Armazem'+(14+i)),'Novo133','Novo143','Novo141','Novo117','Novo80'].map((n) =>
   cp.execFileSync('build/import', [n + '.png']),
 );
 // Match the market's cool pavement before mapping the plates to its palette.
@@ -51,7 +51,7 @@ for (const [i, b] of inputs.entries()) {
   const pixels = Buffer.alloc(480 * 270);
   for (let n = 0; n < pixels.length; n++)
     pixels[n] = indices.get(color(b, n * 3));
-  if(i>=13){ require('./fundo.cjs')([133,143,141,117,80][i-13],pixels,dir,put,pal);continue; }
+  if(i>=26){ require('./fundo.cjs')([133,143,141,117,80][i-26],pixels,dir,put,pal);continue; }
   for (let t = 0; t < 3; t++)
     put(
       'rua_servico_'+(i+1)+'_'+t,
@@ -59,8 +59,10 @@ for (const [i, b] of inputs.entries()) {
     );
 }
 require('./passeio.cjs')(dir,put,pal)
+const art49=require('./assets49.cjs')({put,cp});
 const additions = fs.readdirSync('build').filter(n=>n.startsWith('rua_servico_'));
-put('lupi_manifest.txt',src('lupi_manifest.txt')+additions.map(n=>'1 43200 '+n+' {"type":"bitmap","width":480,"height":90}\r\n').join(''));
+const manifest49=Object.entries(art49.dims).map(([n,[w,h]])=>'1 '+(w*h)+' '+n+' '+JSON.stringify({type:'bitmap',width:w,height:h})+'\r\n').join('')
+put('lupi_manifest.txt',src('lupi_manifest.txt')+manifest49+additions.map(n=>'1 43200 '+n+' {"type":"bitmap","width":480,"height":90}\r\n').join(''));
 put(
   'yard39.lua',
   src('yard39.lua').replace(
@@ -75,7 +77,8 @@ put(
     "cfg.mode=='rua'then streetMode=true;local starts={trailer={-23.65,-55.35,math.pi},bateria={-31.03,-58.7,-math.pi/2},vagas={-29,-65,-math.pi/2},carro={-44.15,-83.8,math.pi/2},impacto={-45.7,-81.2,0},rampa={-47.48,-43,0},escada={-47.48,-43,0},entrada={-37.8,-55.6,math.pi/2},acesso={-38.9,-48,0},porta={-47.48,-65,-math.pi/2},dentro={-52,-65,math.pi/2},abaixado={-48.45,-65,-math.pi/2},poste={-34.5,-72,math.pi},passeio={-37.5,-75.5,math.pi},curva={-36,-81.7,-math.pi/2},esquina={-43,-81.5,math.pi},calcada={-42,-84.15,math.pi},mercado={-28,-62,math.pi},passagem={-37.5,-53.5,math.pi/2},avenida={-32,-80,-math.pi/2},rua={-44,-78,math.pi},doca={-44,-60,math.pi},beco={-44,-33.5,math.pi},portao={-44,-40,math.pi}};local st=starts[cfg.entry] or {-32.8,-76.4,2.1};ensureStreet().enterFront39(st[1],st[2],st[3])",
   ),
 );
-require('./motion37.cjs')({src,put,read})
+additions.push(...Object.keys(art49.dims));
+require('./motion37.cjs')({src,put,read,art49})
 require('./pad39.cjs')({src,put,read})
 const files = fs.readdirSync('build').filter((n) => n !== 'import');
 fs.mkdirSync(dir + '/servico', { recursive: true });

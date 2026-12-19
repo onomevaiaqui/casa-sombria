@@ -97,6 +97,10 @@ const soundUrls624 = {
   telefone_load: ['music/phone734/telefone_load.mp3'],
 };
 
+const steps48={madeira:'Wood',grama:'Grass',terra:'Dirt',calcada:'Stone',asfalto:'Concrete',cascalho:'Gravel',concreto:'Concrete',azulejo:'Stone',metal:'Metal',escada:'Stairs'};
+for (const [name,material] of Object.entries(steps48))
+  soundUrls624[name]=Array.from({length:material==='Stone'?4:material==='Grass'?6:5},(_,i)=>'music/steps48/'+material+i+'.ogg');
+
 (() => {
   const state = (window.audio624 = {
     ready: false,
@@ -149,7 +153,7 @@ const soundUrls624 = {
     if (!state.ready || !buffers[name]) return;
     const array = buffers[name],
       i = indices[name] || 0;
-    indices[name] = (i + 1) % array.length;
+    indices[name] = (i + (steps48[name] ? 1+Math.floor(Math.random()*(array.length-1)) : 1)) % array.length;
     const channel =
       name === 'porta_abrir' || name === 'portao_metal' || name === 'macaneta'
         ? 'door'
@@ -199,7 +203,7 @@ const soundUrls624 = {
     source.buffer = array[i];
     gain.gain.value =
       {
-        madeira: 0.22,
+        cascalho: 0.21,metal: 0.17, escada: 0.19, concreto: 0.18, madeira: 0.22,
         azulejo: 0.18,
         grama: 0.21,
         terra: 0.2,
@@ -234,7 +238,7 @@ const soundUrls624 = {
         mulher_morte: 0.32,
       }[name] || 0.35;
     if (
-      ['madeira', 'azulejo', 'grama', 'terra', 'asfalto', 'calcada'].includes(
+      Object.keys(steps48).includes(
         name,
       )
     )
@@ -246,7 +250,7 @@ const soundUrls624 = {
     )
       window.ambient623Duck628();
     if (
-      ['madeira', 'azulejo', 'grama', 'terra', 'asfalto', 'calcada'].includes(
+      Object.keys(steps48).includes(
         name,
       )
     ) {

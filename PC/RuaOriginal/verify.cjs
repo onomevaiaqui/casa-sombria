@@ -22,7 +22,7 @@ async function test(){
  vm.createContext(ctx)
  vm.runInContext(main,ctx);vm.runInContext(offline.find(s=>s.includes('function streetStart(')),ctx)
  await new Promise((done,reject)=>{
- ctx.Module.ccall=()=>assert.equal(n,5110)
+ ctx.Module.ccall=()=>assert.equal(n,5297)
  ctx.Module.pauseMainLoop=()=>{}
  ctx.Module.resumeMainLoop=done
  ctx.failed=reject

@@ -623,7 +623,13 @@
         return;
       }
       if (typeof play === 'undefined' || play.disabled) return;
-      if (paused || lookup(e.code) === 'pause') {
+      // M shares the default kick key. Keep aiming, inventory tabs and remaps intact.
+      const shortcut = e.code === 'KeyM' && lookup(e.code) === 'kick' &&
+        bindings.pause.keyboard === defaults.pause.keyboard &&
+        (paused || (playing && engineMode === 'game' &&
+          !padHeld.has('aim') && !Array.from(keys.values()).includes('aim')));
+      const command = shortcut ? 'pause' : lookup(e.code);
+      if (paused || command === 'pause') {
         e.preventDefault();
         e.stopImmediatePropagation();
         if (e.repeat) return;
@@ -636,7 +642,7 @@
               action: 'confirm',
               back: 'back',
               pause: 'back',
-            }[lookup(e.code)] ||
+            }[command] ||
               {
                 ArrowUp: 'up',
                 ArrowDown: 'down',

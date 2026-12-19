@@ -70,6 +70,20 @@ tick();
 key("KeyP");
 assert.equal(loop, 0);
 play();
+w.pcInput731Event("INPUT731|game");
+key("KeyM");
+assert.equal(loop, 1);
+key("KeyM");
+assert.equal(loop, 0);
+w.dispatchEvent(new w.KeyboardEvent("keydown", {code:"KeyH"}));
+key("KeyM");
+assert.equal(loop, 0);
+assert(events.some(([k,v])=>k===77 && v===1));
+w.dispatchEvent(new w.KeyboardEvent("keyup", {code:"KeyH"}));
+w.pcInput731Event("INPUT731|menu");
+key("KeyM");
+assert.equal(loop, 0);
+events.length=0;
 const layout = () =>
   Array.from(api.actions, ([id]) => api.bindings[id].gamepad);
 const original = [

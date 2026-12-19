@@ -22,7 +22,7 @@ A revisão inclui a entrada e o retorno pelo trailer, as quatro inimigas do merc
 
 O analógico esquerdo e a cruz direcional funcionam nos menus e na partida. Para cima avança na direção do personagem, para baixo recua e os lados giram. A troca de câmera mantém o comando. O analógico usa comandos digitais, sem velocidade proporcional à inclinação.
 
-Na partida, pressione P ou Start para pausar. Selecione Continuar para retomar ou abra Configurações para ajustar volume, mira automática e controles. Voltar ao menu principal pede confirmação e descarta o progresso desde o último salvamento.
+Na partida, pressione M, P ou Start para pausar. Com o teclado padrão, M também retoma o jogo. Ao mirar, H + M continua sendo o chute. Selecione Continuar para retomar ou abra Configurações para ajustar volume, mira automática e controles. Voltar ao menu principal pede confirmação e descarta o progresso desde o último salvamento.
 
 Em Configurações → Controles, clique no nome da ação ou no campo Joystick e pressione o botão desejado. Para alterar o teclado, clique na coluna Teclado. Esc cancela a captura. Atribuir um botão em uso troca os dois comandos. O navegador guarda as escolhas por endereço. A própria pausa também pode ser remapeada.
 

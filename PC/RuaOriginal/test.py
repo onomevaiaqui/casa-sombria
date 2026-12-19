@@ -19,7 +19,7 @@ code=code.replace("local keys={}","package.path='./servico/?.lua;./?.lua';local 
   assert(yard.selectCamera(-31.03,-58.7,133)==141)
   -- Grid scan, independent of camera history
   local fail,total=0,0
-  for row=-30,242 do for col=-57,34 do
+  for row=-30,242 do for col=-65,34 do
    local px,py=col/5-44,row/5-80
    if yard.walkable(px,py) then
     total=total+1
@@ -87,16 +87,92 @@ code=code.replace("local keys={}","package.path='./servico/?.lua;./?.lua';local 
   assert(yard.deck(s.position())>.91)
   step(873,DOWN);at(-3.48,37,.15)
   go(-3.48,15,-math.pi/2)
-  step(282,UP)
-  local xx,yy=s.position()
-  write("Deposito",xx,yy)
-  assert(xx< -51 and xx> -55 and yard.zone(xx,yy)=="DEPOSITO 03")
-  step(282,DOWN);at(-3.48,15,.15)
+  step(100,UP)
+  at(-3.68,15,.04)
+  step(1,BTN_Z);step(35)
+  assert(s.crossing43())
+  step(330)
+  at(-6.5,15,.03)
+  assert(not s.crossing43())
+  step(380,BTN_Z);step(3)
+  at(-3.5,15,.03)
+  assert(not s.crossing43())
+  go(-3.62,15.75,0)
+  step(1,BTN_Z);step(24)
+  at(-3.62,15.75,.001)
+  step(360)
+  at(-6.5,15.75,.01)
+  -- Approach each jamb from both sides. No backward or sideways snap.
+  for _,dir in ipairs({-1,1})do
+   for _,lane in ipairs({-1.1,1.1})do
+    go(-5-dir*1.8,15+lane,dir*math.pi/2)
+    step(60,UP)
+    local start,sy=s.position()
+    assert(math.abs(start+49)>=1.32 and math.abs(start+49)<1.36)
+    step(1,BTN_Z)
+    local prev=start
+    for frame=1,350 do
+     step(1)
+     local px,py=s.position()
+     assert((px-prev)*dir>=-1e-7 and math.abs(py-sy)<1e-6)
+     assert(math.abs(px-prev)<.02)
+     prev=px
+    end
+    at(-5+dir*1.5,15+lane,.03)
+   end
+  end
   go(20.35,20,math.pi);step(164,UP);at(20.35,24.65,.09)
   assert(select(4,s.position())==142)
   step(1,BTN_Z);step(4);assert(s.inTrailer873())
   s.leaveTrailer873();step(4);assert(select(4,s.position())==142)
   write("OK trailer")
+  local function tap(key)step(1,key);step(2)end
+  local f=yard.flags47()
+  local inv=yard.marketInventory
+  go(-9.9,18.32,math.pi)
+  tap(BTN_Z);assert(not f.vent48)
+  go(-7.8,16.1,-math.pi/2)
+  tap(BTN_Z);assert(inv:has('driver48'))
+  go(-9.9,18.32,math.pi)
+  tap(BTN_Z);assert(f.vent48 and not inv:has('driver48'))
+  step(35,UP);assert(not s.crossing43());tap(BTN_Z);assert(s.crossing43())
+  step(378);at(-9.9,21.64,.05)
+  tap(BTN_Z);step(410);at(-9.9,18.36,.05)
+  go(-6.7,25,math.pi/2)
+  tap(BTN_Z);at(-6.7,25,.03)
+  go(-6.73,22.7,math.pi/2)
+  tap(BTN_Z);assert(s.pickupActive())
+  tap(BTN_Z);assert(not f.installed48 and not f.motor48)
+  tap(BTN_G);assert(not s.pickupActive())
+  go(-8.56,26.15,math.pi)
+  tap(BTN_Z);assert(not inv:has('fuse48'))
+  s.enterFront39(11.86,-43.3,0);step(4)
+  assert(select(4,s.position())==16)
+  tap(BTN_Z);assert(inv:has('cryptex49') and not inv:has('fuse48'))
+  local count=#inv.bag
+  tap(BTN_Z);assert(#inv.bag==count)
+  tap(BTN_G);assert(inv.visible)
+  tap(BTN_Z);tap(UP);tap(BTN_Z)
+  assert(inv.mode=='cryptex')
+  tap(BTN_Z);assert(not inv:has('fuse48') and inv.mode=='cryptex')
+  tap(BTN_G);assert(inv.visible and inv.mode=='grid')
+  tap(BTN_Z);tap(UP);tap(BTN_Z)
+  for i,n in ipairs({-4,9,-1,-5,4})do
+   for j=1,math.abs(n) do tap(n>0 and UP or DOWN)end
+   if i~=5 then tap(RIGHT)end
+  end
+  tap(BTN_Z);step(35)
+  assert(not inv:has('cryptex49') and inv:has('fuse48') and #inv.bag==count)
+  tap(BTN_Z);tap(BTN_G);assert(not inv.visible)
+  tap(BTN_Z);assert(not inv:has('cryptex49'))
+  write('OK coreto, inspecao, senha incorreta, LUTOS e fusivel')
+  go(-6.73,22.7,math.pi/2)
+  tap(BTN_Z);tap(BTN_Z)
+  assert(f.installed48 and not f.motor48 and not inv:has('fuse48'))
+  tap(BTN_Z);step(62);assert(f.motor48 and not s.pickupActive())
+  go(-6.7,25,math.pi/2);tap(BTN_Z);at(-3.57,25,.03)
+  assert(f.vent48 and f.installed48 and not f.motor48)
+  write('OK duto, fusivel e alavanca')
   assert(fail==0)
  end
  if mode=="parking143" then''')

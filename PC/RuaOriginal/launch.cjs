@@ -1,7 +1,7 @@
 const fs=require('fs'),z=require('zlib'),path=require('path');
 const dir=path.resolve('../../work/outputs/Previa-Cenario-16.40');
 const load=n=>fs.readFileSync(path.join(dir,n)),text=n=>load(n).toString()
-let html=text('servico.html')
+let html=text('servico.html').replace('src="audio624.js"','src="audio624.js?v=748"')
 const files=JSON.parse(html.match(/const files=(\[.*?\]);/)[1])
 const chunks=[]
 let a=[],lengths=[],size=0
@@ -35,11 +35,11 @@ const loader= `(async()=>{
   status.textContent='Carregando o estacionamento… '+Math.floor(completed*100/files.length)+'%';
  }
 })().then(()=>{`
-html=html.replace('controls729.js?v=732','controls729.js?v=742').replace("console.log(...args);", "console.log(...args);if(args.join(' ').includes('RUA_ERROR|'))failed(args.join(' ').split('RUA_ERROR|').pop());").replace(/let completed=0;[\s\S]*?\}\}\)\)\.then\(\(\)=>\{/,()=>loader)
+html=html.replace('controls729.js?v=732','controls729.js?v=744').replace("console.log(...args);", "console.log(...args);if(args.join(' ').includes('RUA_ERROR|'))failed(args.join(' ').split('RUA_ERROR|').pop());").replace(/let completed=0;[\s\S]*?\}\}\)\)\.then\(\(\)=>\{/,()=>loader)
 .replace(/<title>.*?<\/title>/,'<title>A Última Entrega — Mercado Kennedy</title>')
 .replace(/<h2>.*?<\/h2>/,'<h2>Mercado Kennedy · Rua de serviço</h2>')
 .replace(/<p class="hint">.*?<\/p>/,'<p class="hint">Use os atalhos abaixo para testar o estacionamento ou a rua de serviço.</p>')
-.replace(/<footer>.*?<button id="fullscreen"/,'<footer><a href=?entry=golpe>Golpe</a><a href=?entry=rastejo>Rastejo</a><a href=?entry=patio>Estacionamento</a><a href=?entry=trailer>Trailer</a><a href=?entry=bateria>Capô</a><a href=?entry=avenida>Avenida</a><a href=?entry=esquina>Esquina</a><a href=?entry=escada>Escada</a><a href=?entry=porta>Doca 03</a><a href=?entry=portao>Portão</a><button type="button" id="joystick38">Conectar controle</button><button id="fullscreen"')
+.replace(/<footer>.*?<button id="fullscreen"/,'<footer><a href=?entry=golpe>Golpe</a><a href=?entry=rastejo>Rastejo</a><a href=?entry=patio>Estacionamento</a><a href=?entry=trailer>Trailer</a><a href=?entry=bateria>Capô</a><a href=?entry=avenida>Avenida</a><a href=?entry=esquina>Esquina</a><a href=?entry=escada>Escada</a><a href=?entry=deposito03>Depósito 03</a><a href=?entry=painel05>Quadro 05</a><a href=?entry=portao>Portão</a><button type="button" id="joystick38">Conectar controle</button><button id="fullscreen"')
 .replace(/<div style="text-align:center;padding:10px;.*?<script src="ambient623.js">/,'<script src="ambient623.js">')
 .replace(/document.title='A Última Entrega.*?play.disabled=false;/, "status.textContent='Entrando no estacionamento…';play.disabled=false;streetStart();")
 .replace('function streetStart(){if(!play.disabled)',"function streetStart(){if(!play.disabled&&!document.getElementById('intro').classList.contains('hidden'))")
